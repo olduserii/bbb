@@ -1,0 +1,6 @@
+{
+  "name": "BlurLauncher",
+  "description": "Native iOS HTML5/WebGL game launcher with streaming Network.framework HTTP server, XcodeGen config, and GitHub Actions unsigned IPA build.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

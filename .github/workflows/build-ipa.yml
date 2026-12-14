@@ -1,0 +1,61 @@
+name: Build Unsigned IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    name: Build BlurLauncher (.ipa)
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Print build environment
+        run: |
+          xcodebuild -version
+          swift --version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build unsigned iOS Release app
+        run: |
+          xcodebuild \
+            -project BlurLauncher.xcodeproj \
+            -scheme BlurLauncher \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_ENTITLEMENTS="" \
+            build
+
+      - name: Package Payload into BlurLauncher.ipa
+        run: |
+          APP_PATH="build/DerivedData/Build/Products/Release-iphoneos/BlurLauncher.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "Error: BlurLauncher.app was not found at $APP_PATH"
+            exit 1
+          fi
+          rm -rf build/Payload build/BlurLauncher.ipa
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/BlurLauncher.app
+          cd build
+          zip -qry BlurLauncher.ipa Payload
+          ls -lh BlurLauncher.ipa
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlurLauncher-unsigned-ipa
+          path: build/BlurLauncher.ipa
+          retention-days: 30
